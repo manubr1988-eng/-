@@ -1,0 +1,225 @@
+<style>
+body{
+    font-family:'Noto Sans Kannada', Arial;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    border:3px solid black;
+    padding:10px;
+    background:#f5f5f5;
+}
+
+.header1{
+    text-align:center;
+    border:1px solid #000;
+    background:#b3d9ff;
+    padding:10px;
+}
+
+.school-input{
+    width:100%;
+    border:none;
+    outline:none;
+    font-size:22px;
+    font-weight:bold;
+    text-align:center;
+    background:transparent;
+}
+
+.header2{
+    text-align:center;
+    padding:6px;
+    border:1px solid #000;
+    background:#ffe0b3;
+    font-weight:bold;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #000;
+    padding:6px;
+    text-align:center;
+}
+
+th{
+    background:#c9c9e9;
+}
+
+td input, td select{
+    width:100%;
+    border:none;
+    outline:none;
+    text-align:center;
+    background:transparent;
+}
+
+/* BUTTONS */
+.btn{
+    padding:6px 10px;
+    margin:5px;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+}
+
+.add{background:#4CAF50;color:white;}
+.print{background:#2196F3;color:white;}
+.delete{background:red;color:white;}
+
+/* A4 PRINT */
+@page{
+    size:A4;
+    margin:10mm;
+}
+
+@media print{
+    body{margin:0;background:white;}
+
+    .container{
+        width:210mm;
+        min-height:297mm;
+        margin:0 auto;
+        border:none;
+        padding:5mm;
+    }
+
+    .btn{display:none !important;}
+
+    table{font-size:12px;}
+    th,td{padding:4px;}
+}
+</style>
+
+<div class="container" id="printArea">
+
+<div class="header1">
+    <input id="schoolName" class="school-input" placeholder="🏫 ಶಾಲೆಯ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ">
+</div>
+
+<div class="header2">
+    ಸಾಂಸ್ಕೃತಿಕ ಸಂಘ ಶಾಲಾ ಮಟ್ಟ) 2026-27
+</div>
+
+<table id="studentTable">
+<thead>
+<tr>
+<th>ಕ್ರಮ</th>
+<th>ವಿದ್ಯಾರ್ಥಿಯ ಹೆಸರು</th>
+<th>ಪದನಾಮ</th>
+<th>ತರಗತಿ</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+<div style="text-align:center;">
+<button class="btn add" onclick="addRow()">➕ Add Row</button>
+<button class="btn print" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+
+<script>
+let count = 0;
+
+/* ADD ROW */
+function addRow(data={}){
+    count++;
+
+    let table = document.querySelector("#studentTable tbody");
+    let row = table.insertRow();
+
+    row.innerHTML = `
+        <td>${count}</td>
+        <td><input placeholder="ಹೆಸರು ಟೈಪ್ ಮಾಡಿ" value="${data.name||''}" oninput="saveData()"></td>
+
+        <td>
+            <select onchange="handleDesignation(this);saveData()">
+                <option value="">ಆಯ್ಕೆ ಮಾಡಿ</option>
+                <option value="ಅಧ್ಯಕ್ಷರು">ಅಧ್ಯಕ್ಷರು</option>
+                <option value="ಉಪಾಧ್ಯಕ್ಷರು">ಉಪಾಧ್ಯಕ್ಷರು</option>
+                <option value="ಕಾರ್ಯದರ್ಶಿ">ಕಾರ್ಯದರ್ಶಿ</option>
+                <option value="other">ಇತರೆ</option>
+            </select>
+
+            <input type="text" placeholder="ಪದನಾಮ ಟೈಪ್ ಮಾಡಿ"
+            style="display:none;" oninput="saveData()">
+        </td>
+
+        <td>
+            <select onchange="saveData()">
+                ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join("")}
+            </select>
+        </td>
+
+        <td>
+            <button class="btn delete" onclick="deleteRow(this)">Delete</button>
+        </td>
+    `;
+}
+
+/* DESIGNATION */
+function handleDesignation(select){
+    let input = select.nextElementSibling;
+
+    if(select.value==="other"){
+        select.style.display="none";
+        input.style.display="block";
+        input.focus();
+    }
+}
+
+/* DELETE */
+function deleteRow(btn){
+    btn.parentNode.parentNode.remove();
+    updateNumbers();
+    saveData();
+}
+
+/* SERIAL */
+function updateNumbers(){
+    let rows=document.querySelectorAll("#studentTable tbody tr");
+    count=0;
+    rows.forEach((row)=>{
+        count++;
+        row.cells[0].innerText=count;
+    });
+}
+
+/* SAVE */
+function saveData(){
+    let rows=[];
+    document.querySelectorAll("#studentTable tbody tr").forEach(row=>{
+        rows.push({
+            name:row.cells[1].querySelector("input").value
+        });
+    });
+
+    let school=document.getElementById("schoolName").value;
+
+    localStorage.setItem("tableData",JSON.stringify({school,rows}));
+}
+
+/* LOAD */
+function loadData(){
+    let data=JSON.parse(localStorage.getItem("tableData"));
+
+    if(data){
+        document.getElementById("schoolName").value=data.school||"";
+        data.rows.forEach(r=>addRow(r));
+    }else{
+        for(let i=0;i<13;i++) addRow();
+    }
+}
+
+document.getElementById("schoolName").addEventListener("input",saveData);
+
+loadData();
+</script>
